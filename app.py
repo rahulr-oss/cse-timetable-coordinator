@@ -1,32 +1,39 @@
 import os
 import tempfile
 from functools import wraps
+
 import psycopg2
-from psycopg2.extras import RealDictCursor
-from flask import Flask, render_template, request, redirect, url_for, flash, g, session
 from dotenv import load_dotenv
+from flask import Flask, flash, g, redirect, render_template, request, session, url_for
+from psycopg2.extras import RealDictCursor
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
-from services.excel_importer import process_excel
 from services.availability_engine import search_availability
+from services.excel_importer import process_excel
 
+# Load .env.local (from Neon CLI) first, then .env / Render environment variables
+load_dotenv(".env.local")
 load_dotenv()
 
 app = Flask(__name__)
 
-DATABASE_URL = os.environ.get("DATABASE_URL")
+DATABASE_URL = (
+    os.environ.get("DATABASE_URL")
+    or os.environ.get("POSTGRES_URL")
+    or os.environ.get("NEON_DATABASE_URL")
+)
 if not DATABASE_URL:
-    raise RuntimeError("Missing DATABASE_URL in environment or .env")
+    raise RuntimeError("Missing DATABASE_URL in environment or .env.local")
 
 app.secret_key = os.environ.get("FLASK_SECRET_KEY")
 if not app.secret_key:
-    raise RuntimeError("Missing FLASK_SECRET_KEY in environment or .env")
+    raise RuntimeError("Missing FLASK_SECRET_KEY in environment or .env.local")
 
 COORDINATOR_USERNAME = os.environ.get("COORDINATOR_USERNAME")
 COORDINATOR_PASSWORD = os.environ.get("COORDINATOR_PASSWORD")
 if not COORDINATOR_USERNAME or not COORDINATOR_PASSWORD:
-    raise RuntimeError("Missing COORDINATOR_USERNAME or COORDINATOR_PASSWORD in environment or .env")
+    raise RuntimeError("Missing COORDINATOR_USERNAME or COORDINATOR_PASSWORD in environment or .env.local")
 
 COORDINATOR_PASSWORD_HASH = generate_password_hash(COORDINATOR_PASSWORD)
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(tempfile.gettempdir(), "cse_timetable_uploads"))
@@ -47,27 +54,26 @@ def close_connection(exception):
 
 
 def init_db():
-    with app.app_context():
-        db = get_db()
-        with db.cursor() as cursor:
-            cursor.execute('''
-                CREATE TABLE IF NOT EXISTS faculty (
-                    id TEXT PRIMARY KEY,
-                    name TEXT NOT NULL,
-                    weekly_workload INTEGER DEFAULT 0
-                );
-            ''')
-            cursor.execute('''
-                CREATE TABLE IF NOT EXISTS timetable (
-                    id SERIAL PRIMARY KEY,
-                    faculty_id TEXT NOT NULL REFERENCES faculty(id) ON DELETE CASCADE,
-                    day TEXT NOT NULL,
-                    period INTEGER NOT NULL,
-                    subject_details TEXT DEFAULT '',
-                    is_occupied INTEGER DEFAULT 0
-                );
-            ''')
-        db.commit()
+    db = get_db()
+    with db.cursor() as cursor:
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS faculty (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                weekly_workload INTEGER DEFAULT 0
+            );
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS timetable (
+                id SERIAL PRIMARY KEY,
+                faculty_id TEXT NOT NULL REFERENCES faculty(id) ON DELETE CASCADE,
+                day TEXT NOT NULL,
+                period INTEGER NOT NULL,
+                subject_details TEXT DEFAULT '',
+                is_occupied BOOLEAN DEFAULT FALSE
+            );
+        ''')
+    db.commit()
 
 
 with app.app_context():
@@ -85,6 +91,7 @@ def require_coordinator(f):
             flash("Please log in as coordinator to access Import Excel.", "warning")
             return redirect(url_for("login", next=request.path))
         return f(*args, **kwargs)
+
     return decorated_function
 
 
@@ -137,7 +144,7 @@ def dashboard():
     with db.cursor() as cursor:
         cursor.execute("SELECT COUNT(*) AS cnt FROM faculty;")
         fac_count = cursor.fetchone()["cnt"]
-        cursor.execute("SELECT COUNT(*) AS cnt FROM timetable WHERE is_occupied = 1;")
+        cursor.execute("SELECT COUNT(*) AS cnt FROM timetable WHERE is_occupied = TRUE;")
         slot_count = cursor.fetchone()["cnt"]
     return render_template("dashboard.html", fac_count=fac_count, slot_count=slot_count)
 
@@ -169,9 +176,10 @@ def search():
     req_day = ""
     req_period = ""
     if request.method == "POST":
-        req_day = request.form.get("day")
-        req_period = request.form.get("period")
-        results = search_availability(req_day, int(req_period), get_db())
+        req_day = request.form.get("day", "")
+        req_period = request.form.get("period", "")
+        if req_day and req_period:
+            results = search_availability(req_day, int(req_period), get_db())
     return render_template("search.html", results=results, req_day=req_day, req_period=req_period)
 
 
@@ -184,24 +192,25 @@ def locator():
     req_query = ""
     if request.method == "POST":
         searched = True
-        req_day = request.form.get("day")
-        req_period = request.form.get("period")
+        req_day = request.form.get("day", "")
+        req_period = request.form.get("period", "")
         req_query = request.form.get("query", "").strip()
-        db = get_db()
-        search_term = f"%{req_query}%"
-        sql = '''
-            SELECT f.id, f.name, f.weekly_workload,
-                   COALESCE(t.subject_details, 'Free') AS subject_details,
-                   COALESCE(t.is_occupied, 0) AS is_occupied
-            FROM faculty f
-            LEFT JOIN timetable t
-              ON f.id = t.faculty_id AND t.day = %s AND t.period = %s
-            WHERE f.id ILIKE %s OR f.name ILIKE %s
-            ORDER BY f.name ASC;
-        '''
-        with db.cursor() as cursor:
-            cursor.execute(sql, (req_day, int(req_period), search_term, search_term))
-            results = cursor.fetchall()
+        if req_day and req_period:
+            db = get_db()
+            search_term = f"%{req_query}%"
+            sql = '''
+                SELECT f.id, f.name, f.weekly_workload,
+                       COALESCE(t.subject_details, 'Free') AS subject_details,
+                       COALESCE(t.is_occupied, FALSE) AS is_occupied
+                FROM faculty f
+                LEFT JOIN timetable t
+                  ON f.id = t.faculty_id AND t.day = %s AND t.period = %s
+                WHERE f.id ILIKE %s OR f.name ILIKE %s
+                ORDER BY f.name ASC;
+            '''
+            with db.cursor() as cursor:
+                cursor.execute(sql, (req_day, int(req_period), search_term, search_term))
+                results = cursor.fetchall()
     return render_template(
         "locator.html",
         results=results,
