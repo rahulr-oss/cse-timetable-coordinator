@@ -1,10 +1,5 @@
 flask
-pandas
-openpyxl
-pytest
-python-dotenv
-
-flask
 openpyxl
 gunicorn
 python-dotenv
+psycopg2-binary

@@ -1,4 +1,5 @@
 import openpyxl
+from psycopg2.extras import execute_values
 
 
 def _parse_faculty_header(raw_header):
@@ -11,10 +12,7 @@ def _parse_faculty_header(raw_header):
 
 
 def _build_merge_map(ws):
-    """
-    Map every (row, col) in a merged range to:
-    (min_row, min_col, max_row, max_col, span_cols)
-    """
+    """Map every (row, col) in a merged range to its top-left coordinates and column span."""
     merge_map = {}
     for rng in ws.merged_cells.ranges:
         span_cols = rng.max_col - rng.min_col + 1
@@ -143,33 +141,39 @@ def process_excel(filepath, db_conn):
             else:
                 row_idx += 1
 
-        cursor = db_conn.cursor()
-        cursor.execute('DELETE FROM timetable')
-        cursor.execute('DELETE FROM faculty')
-
+        faculty_rows = []
         for fid, fname in faculty_records.items():
-            # Each occupied slot row represents 1 class/period (merged cells already expanded)
             workload = sum(
                 1 for rec in timetable_records if rec[0] == fid and rec[4] == 1
             )
-            cursor.execute(
-                'INSERT INTO faculty (id, name, weekly_workload) VALUES (?, ?, ?)',
-                (fid, fname, workload),
-            )
+            faculty_rows.append((fid, fname, workload))
 
-        for record in timetable_records:
-            cursor.execute(
-                '''INSERT INTO timetable
-                   (faculty_id, day, period, subject_details, is_occupied)
-                   VALUES (?, ?, ?, ?, ?)''',
-                record,
-            )
+        with db_conn.cursor() as cursor:
+            cursor.execute('DELETE FROM timetable;')
+            cursor.execute('DELETE FROM faculty;')
+
+            if faculty_rows:
+                execute_values(
+                    cursor,
+                    'INSERT INTO faculty (id, name, weekly_workload) VALUES %s',
+                    faculty_rows,
+                )
+
+            if timetable_records:
+                execute_values(
+                    cursor,
+                    '''INSERT INTO timetable
+                       (faculty_id, day, period, subject_details, is_occupied)
+                       VALUES %s''',
+                    timetable_records,
+                )
 
         db_conn.commit()
         return (
             True,
             f"Success: Imported {len(faculty_records)} faculty members and "
-            f"{len(timetable_records)} class periods (merged cells counted as full period spans).",
+            f"{len(timetable_records)} class periods into Neon PostgreSQL.",
         )
     except Exception as e:
+        db_conn.rollback()
         return False, f"Import failed: {str(e)}"
