@@ -146,7 +146,17 @@ def dashboard():
         fac_count = cursor.fetchone()["cnt"]
         cursor.execute("SELECT COUNT(*) AS cnt FROM timetable WHERE is_occupied = TRUE;")
         slot_count = cursor.fetchone()["cnt"]
-    return render_template("dashboard.html", fac_count=fac_count, slot_count=slot_count)
+    return render_template(
+        "dashboard.html",
+        fac_count=fac_count,
+        faculty_count=fac_count,
+        total_faculty=fac_count,
+        count=fac_count,
+        slot_count=slot_count,
+        occupied_slots=slot_count,
+        total_slots=slot_count,
+        total_classes=slot_count,
+    )
 
 
 @app.route("/import", methods=["GET", "POST"])
