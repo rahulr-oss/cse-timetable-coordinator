@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mt-4">
+    <h2>Timetable: {{ faculty.name }} ({{ faculty.id }})</h2>
+    <p class="text-muted"><strong>Weekly Workload:</strong> {{ faculty.weekly_workload }} periods</p>
+
+    <table class="table table-bordered text-center mt-4">
+        <thead class="table-dark">
+            <tr>
+                <th>Day</th>
+                <th>P1</th>
+                <th>P2</th>
+                <th>P3</th>
+                <th>P4 (Lunch)</th>
+                <th>P5</th>
+                <th>P6</th>
+                <th>P7</th>
+                <th>P8</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for day in days %}
+            <tr>
+                <th class="table-secondary">{{ day }}</th>
+                {% for p in range(1, 9) %}
+                {% set cell = schedule[day][p] %}
+                <td
+                    class="{% if cell != 'Free' and cell != 'Lunch' %}table-primary{% elif cell == 'Lunch' %}table-warning{% endif %}">
+                    {{ cell }}
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

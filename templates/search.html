@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Availability Search</h2>
+<form method="POST" class="row g-3 mt-3">
+    <div class="col-auto">
+        <select name="day" class="form-select" required>
+            <option value="Monday" {% if req_day=='Monday' %}selected{% endif %}>Monday</option>
+            <option value="Tuesday" {% if req_day=='Tuesday' %}selected{% endif %}>Tuesday</option>
+            <option value="Wednesday" {% if req_day=='Wednesday' %}selected{% endif %}>Wednesday</option>
+            <option value="Thursday" {% if req_day=='Thursday' %}selected{% endif %}>Thursday</option>
+            <option value="Friday" {% if req_day=='Friday' %}selected{% endif %}>Friday</option>
+            <option value="Saturday" {% if req_day=='Saturday' %}selected{% endif %}>Saturday</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <select name="period" class="form-select" required>
+            <option value="1" {% if req_period=='1' %}selected{% endif %}>Period 1</option>
+            <option value="2" {% if req_period=='2' %}selected{% endif %}>Period 2</option>
+            <option value="3" {% if req_period=='3' %}selected{% endif %}>Period 3</option>
+            <option value="4" {% if req_period=='4' %}selected{% endif %}>Period 4 (Lunch)</option>
+            <option value="5" {% if req_period=='5' %}selected{% endif %}>Period 5</option>
+            <option value="6" {% if req_period=='6' %}selected{% endif %}>Period 6</option>
+            <option value="7" {% if req_period=='7' %}selected{% endif %}>Period 7</option>
+            <option value="8" {% if req_period=='8' %}selected{% endif %}>Period 8</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-success">Search</button>
+    </div>
+</form>
+
+{% if request.method == 'POST' %}
+{% if results|length > 0 %}
+<h4 class="mt-4">Available Faculty for {{ req_day }}, Period {{ req_period }}</h4>
+<table class="table table-striped mt-3">
+    <thead>
+        <tr>
+            <th>Faculty ID</th>
+            <th>Name</th>
+            <th>Weekly Workload</th>
+            <th>{{ req_day }} Workload (Hours)</th>
+            <th>Availability</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in results %}
+        <tr>
+            <td>{{ r.id }}</td>
+            <td>{{ r.name }}</td>
+            <td>{{ r.weekly_workload }}</td>
+            <td>{{ r.day_workload }}</td>
+            <td><span class="badge bg-success">Available</span></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="alert alert-warning mt-4">
+    No one is free on {{ req_day }}, Period {{ req_period }}.
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
