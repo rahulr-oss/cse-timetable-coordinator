@@ -1,5 +1,6 @@
-flask
-openpyxl
-gunicorn
+Flask
 python-dotenv
 psycopg2-binary
+gunicorn
+openpyxl
+xlrd
