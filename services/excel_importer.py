@@ -3,7 +3,7 @@ from psycopg2.extras import execute_values
 
 
 def _parse_faculty_header(raw_header):
-    """Extract Emp ID and Faculty Name from '<Emp ID>-<Name>'."""
+    """Extract Emp ID and Faculty Name from 'Emp ID-Name'."""
     text = str(raw_header).strip()
     if '-' in text:
         emp_id, emp_name = text.split('-', 1)
@@ -55,7 +55,7 @@ def process_excel(filepath, db_conn):
         }
 
         # Excel columns B (2) through I (9) map to Periods 1 through 8
-        # where col 4 is LUNCH* 12:10-01:10 (Period 4)
+        # where col 5 (Period 4) is LUNCH* 12:10-01:10
         col_to_period = {
             2: 1,
             3: 2,
@@ -133,7 +133,7 @@ def process_excel(filepath, db_conn):
                             if c_item in col_to_period:
                                 period_num = col_to_period[c_item]
                                 timetable_records.append(
-                                    (emp_id, norm_day, period_num, val_str, 1)
+                                    (emp_id, norm_day, period_num, val_str, True)
                                 )
 
                 # 8 rows for faculty block + 1 blank separator row = 9 rows
@@ -144,7 +144,7 @@ def process_excel(filepath, db_conn):
         faculty_rows = []
         for fid, fname in faculty_records.items():
             workload = sum(
-                1 for rec in timetable_records if rec[0] == fid and rec[4] == 1
+                1 for rec in timetable_records if rec[0] == fid and rec[4] is True
             )
             faculty_rows.append((fid, fname, workload))
 
