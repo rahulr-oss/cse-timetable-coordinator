@@ -3,7 +3,6 @@ def search_availability(day, period, db_conn):
         SELECT
             f.id,
             f.name,
-            f.weekly_workload,
             (
                 SELECT COUNT(*)
                 FROM timetable t_day
@@ -23,7 +22,7 @@ def search_availability(day, period, db_conn):
                 FROM timetable
                 WHERE faculty_id = f.id AND day = %s AND is_occupied = TRUE
             ) <= 4
-        ORDER BY day_workload ASC, f.weekly_workload ASC, f.name ASC;
+        ORDER BY day_workload ASC, f.name ASC;
     '''
     with db_conn.cursor() as cursor:
         cursor.execute(query, (day, day, period, day))
