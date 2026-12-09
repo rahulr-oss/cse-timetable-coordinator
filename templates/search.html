@@ -35,7 +35,7 @@
             <tr>
                 <th>Faculty ID</th>
                 <th>Name</th>
-                <th>{{ req_day }} Workload (Hours)</th>
+                <th class="text-center">{{ req_day }} Workload (Hours)</th>
                 <th>Availability</th>
                 <th class="text-center">View Timetable</th>
             </tr>
@@ -45,7 +45,7 @@
             <tr>
                 <td>{{ r.id }}</td>
                 <td>{{ r.name }}</td>
-                <td>{{ r.day_workload }}</td>
+                <td class="text-center">{{ r.day_workload }}</td>
                 <td><span class="badge bg-success">Available</span></td>
                 <td class="text-center">
                     <a href="{{ url_for('view_timetable', faculty_id=r.id) }}"
