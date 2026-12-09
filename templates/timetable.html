@@ -1,3 +1,4 @@
+
 {% extends 'base.html' %}
 {% block content %}
 <style>
@@ -66,9 +67,17 @@
             <strong>{{ faculty.name }}</strong> &mdash; Emp ID: {{ faculty.id }}
         </p>
     </div>
+
+    <!-- Context-aware Back Button -->
+    {% if request.args.get('src') == 'timetable' %}
+    <a href="{{ url_for('timetable_search') }}" class="btn btn-outline-secondary btn-sm">
+        &larr; Back to TimeTable Search
+    </a>
+    {% else %}
     <a href="{{ url_for('search') }}" class="btn btn-outline-secondary btn-sm">
         &larr; Back to Availability Search
     </a>
+    {% endif %}
 </div>
 
 <div class="table-responsive shadow-sm rounded">
@@ -81,19 +90,25 @@
                 {% endfor %}
             </tr>
         </thead>
+
         <tbody>
             {% for day in days %}
             <tr>
                 <td>{{ day }}</td>
+
                 {% for p in period_timings.keys() %}
                     {% set slot = schedule[day][p] %}
+
                     {% if slot == 'Lunch' %}
                     <td class="slot-lunch">Lunch</td>
+
                     {% elif slot == 'Free' %}
                     <td class="slot-free">Free</td>
+
                     {% else %}
                     <td class="slot-occupied">{{ slot }}</td>
                     {% endif %}
+
                 {% endfor %}
             </tr>
             {% endfor %}

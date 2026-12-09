@@ -273,6 +273,42 @@ def view_timetable(faculty_id):
 
     return render_template("timetable.html", faculty=faculty, schedule=schedule, days=days)
 
+@app.route("/timetable", methods=["GET", "POST"])
+def timetable_search():
+    results = []
+    searched = False
+    req_query = ""
+
+    if request.method == "POST":
+        searched = True
+        req_query = request.form.get("query", "").strip()
+        tokens = req_query.split()
+
+        if tokens:
+            db = get_db()
+            conditions = []
+            params = []
+            for token in tokens:
+                pattern = f"%{token}%"
+                conditions.append("(id ILIKE %s OR name ILIKE %s)")
+                params.extend([pattern, pattern])
+
+            sql = f"""
+                SELECT id, name
+                FROM faculty
+                WHERE {" AND ".join(conditions)}
+                ORDER BY name ASC;
+            """
+            with db.cursor() as cursor:
+                cursor.execute(sql, tuple(params))
+                results = cursor.fetchall()
+
+    return render_template(
+        "timetable_search.html",
+        results=results,
+        searched=searched,
+        req_query=req_query,
+    )
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=False)
