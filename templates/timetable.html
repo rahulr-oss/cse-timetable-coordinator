@@ -1,28 +1,99 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="mt-4">
-    <h2>Timetable: {{ faculty.name }} ({{ faculty.id }})</h2>
-    <p class="text-muted"><strong>Weekly Workload:</strong> {{ faculty.weekly_workload }} periods</p>
+<style>
+    .timetable-grid {
+        table-layout: fixed;
+        width: 100%;
+        min-width: 960px;
+        border-collapse: collapse;
+    }
 
-    <table class="table table-bordered text-center mt-4">
-        <thead class="table-dark">
+    .timetable-grid th:first-child,
+    .timetable-grid td:first-child {
+        width: 12%;
+        font-weight: 600;
+        background-color: #f8f9fa;
+    }
+
+    .timetable-grid th:not(:first-child),
+    .timetable-grid td:not(:first-child) {
+        width: 11%;
+    }
+
+    .timetable-grid thead th {
+        height: 56px;
+        vertical-align: middle;
+        text-align: center;
+        font-size: 0.82rem;
+        background-color: #212529;
+        color: #ffffff;
+        padding: 8px 6px;
+    }
+
+    .timetable-grid tbody td {
+        height: 78px;
+        vertical-align: middle;
+        text-align: center;
+        font-size: 0.82rem;
+        line-height: 1.3;
+        padding: 8px 6px;
+        overflow-wrap: break-word;
+        word-break: break-word;
+    }
+
+    .slot-occupied {
+        background-color: #e7f1ff !important;
+        color: #084298;
+        font-weight: 600;
+    }
+
+    .slot-lunch {
+        background-color: #fff3cd !important;
+        color: #664d03;
+        font-weight: 600;
+    }
+
+    .slot-free {
+        background-color: #ffffff !important;
+        color: #6c757d;
+    }
+</style>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <h2 class="mb-1">Faculty Weekly Timetable</h2>
+        <p class="text-muted mb-0">
+            <strong>{{ faculty.name }}</strong> &mdash; Emp ID: {{ faculty.id }}
+        </p>
+    </div>
+    <a href="{{ url_for('search') }}" class="btn btn-outline-secondary btn-sm">
+        &larr; Back to Availability Search
+    </a>
+</div>
+
+<div class="table-responsive shadow-sm rounded">
+    <table class="table table-bordered timetable-grid mb-0">
+        <thead>
             <tr>
-    <th>Day / Time</th>
-    {% for p, timing in period_timings.items() %}
-      <th>{{ timing }}</th>
-    {% endfor %}
-  </tr>
+                <th>Day / Time</th>
+                {% for p, timing in period_timings.items() %}
+                <th>{{ timing }}</th>
+                {% endfor %}
+            </tr>
         </thead>
         <tbody>
             {% for day in days %}
             <tr>
-                <th class="table-secondary">{{ day }}</th>
-                {% for p in range(1, 9) %}
-                {% set cell = schedule[day][p] %}
-                <td
-                    class="{% if cell != 'Free' and cell != 'Lunch' %}table-primary{% elif cell == 'Lunch' %}table-warning{% endif %}">
-                    {{ cell }}
-                </td>
+                <td>{{ day }}</td>
+                {% for p in period_timings.keys() %}
+                    {% set slot = schedule[day][p] %}
+                    {% if slot == 'Lunch' %}
+                    <td class="slot-lunch">Lunch</td>
+                    {% elif slot == 'Free' %}
+                    <td class="slot-free">Free</td>
+                    {% else %}
+                    <td class="slot-occupied">{{ slot }}</td>
+                    {% endif %}
                 {% endfor %}
             </tr>
             {% endfor %}
