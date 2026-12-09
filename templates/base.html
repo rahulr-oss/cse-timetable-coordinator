@@ -164,12 +164,12 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <div class="navbar-nav me-auto ms-4 gap-3">
                     <!-- Active class logic based on request path for better UX -->
-                    <a class="nav-link {{ 'active' if request.path == '/' }}" href="/">Dashboard</a>
+                    <a class="nav-link {{ 'active' if request.path in ('/', '/dashboard') }}" href="/">Dashboard</a>
                     <a class="nav-link {{ 'active' if request.path == '/search' }}" href="/search">Availability Search</a>
                     <a class="nav-link {{ 'active' if request.path == '/locator' }}" href="/locator">Class Locator</a>
+                    <a class="nav-link {{ 'active' if request.path == '/timetable' or request.path.startswith('/faculty/') }}" href="{{ url_for('timetable_search') }}">TimeTable</a>
                     {% if show_import_module %}
                     <a class="nav-link {{ 'active' if request.path == '/import' }}" href="/import">Import Excel</a>
-                    <a class="nav-link" href="{{ url_for('timetable_search') }}">TimeTable</a>
                     {% endif %}
                 </div>
                 <div class="navbar-nav align-items-center">
