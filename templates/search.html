@@ -14,15 +14,12 @@
     </div>
     <div class="col-auto">
         <select name="period" class="form-select" required>
-            <option value="1" {% if req_period=='1' %}selected{% endif %}>Period 1</option>
-            <option value="2" {% if req_period=='2' %}selected{% endif %}>Period 2</option>
-            <option value="3" {% if req_period=='3' %}selected{% endif %}>Period 3</option>
-            <option value="4" {% if req_period=='4' %}selected{% endif %}>Period 4 (Lunch)</option>
-            <option value="5" {% if req_period=='5' %}selected{% endif %}>Period 5</option>
-            <option value="6" {% if req_period=='6' %}selected{% endif %}>Period 6</option>
-            <option value="7" {% if req_period=='7' %}selected{% endif %}>Period 7</option>
-            <option value="8" {% if req_period=='8' %}selected{% endif %}>Period 8</option>
-        </select>
+  {% for p, timing in period_timings.items() %}
+    <option value="{{ p }}" {% if req_period|string == p|string %}selected{% endif %}>
+      {{ timing }}
+    </option>
+  {% endfor %}
+</select>
     </div>
     <div class="col-auto">
         <button type="submit" class="btn btn-success">Search</button>

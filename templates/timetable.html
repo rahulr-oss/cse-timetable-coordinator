@@ -7,16 +7,11 @@
     <table class="table table-bordered text-center mt-4">
         <thead class="table-dark">
             <tr>
-                <th>Day</th>
-                <th>P1</th>
-                <th>P2</th>
-                <th>P3</th>
-                <th>P4 (Lunch)</th>
-                <th>P5</th>
-                <th>P6</th>
-                <th>P7</th>
-                <th>P8</th>
-            </tr>
+    <th>Day / Time</th>
+    {% for p, timing in period_timings.items() %}
+      <th>{{ timing }}</th>
+    {% endfor %}
+  </tr>
         </thead>
         <tbody>
             {% for day in days %}

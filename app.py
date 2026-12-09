@@ -38,6 +38,16 @@ if not COORDINATOR_USERNAME or not COORDINATOR_PASSWORD:
 COORDINATOR_PASSWORD_HASH = generate_password_hash(COORDINATOR_PASSWORD)
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(tempfile.gettempdir(), "cse_timetable_uploads"))
 
+PERIOD_TIMINGS = {
+    1: "09:30 - 10:20",
+    2: "10:20 - 11:10",
+    3: "11:20 - 12:10",
+    4: "12:10 - 01:10 (Lunch)",
+    5: "01:10 - 02:00",
+    6: "02:00 - 02:50",
+    7: "02:50 - 03:40",
+    8: "03:40 - 04:30",
+}
 
 def get_db():
     db = getattr(g, "_database", None)
@@ -102,6 +112,7 @@ def inject_auth_context():
         "show_import_module": logged_in,
         "coordinator_logged_in": logged_in,
         "coordinator_user": session.get("coordinator_user", ""),
+        "period_timings": PERIOD_TIMINGS,
     }
 
 
