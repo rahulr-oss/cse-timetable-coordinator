@@ -15,7 +15,7 @@
         :root {
             --primary-color: #3b82f6;
             --primary-hover: #2563eb;
-            --bg-color: #f8fafc;
+            --bg-color: rgb(37, 150, 190);
             --text-main: #1e293b;
             --text-muted: #64748b;
             --nav-bg: rgba(30, 41, 59, 0.95);
@@ -24,8 +24,40 @@
         body {
             font-family: 'Inter', sans-serif;
             background-color: var(--bg-color);
-            color: var(--text-main);
+            min-height: 100vh;
+            color: #ffffff;
             -webkit-font-smoothing: antialiased;
+        }
+
+        /* Keep tables and standard cards crisp on the coloured background */
+        .table {
+            background-color: #ffffff;
+            color: var(--text-main);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .card {
+            color: var(--text-main);
+        }
+
+        .main-content .text-muted {
+            color: rgba(255, 255, 255, 0.88) !important;
+        }
+
+        .main-content .card .text-muted,
+        .main-content .table .text-muted {
+            color: var(--text-muted) !important;
+        }
+
+        .main-content .btn-outline-secondary {
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.8);
+        }
+
+        .main-content .btn-outline-secondary:hover {
+            background-color: #ffffff;
+            color: var(--text-main);
         }
 
         /* Modern Glassmorphism Navbar */
@@ -88,7 +120,7 @@
             border-radius: 16px;
             padding: 1.5rem;
             border: none;
-            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3), 0 4px 6px -2px rgba(59, 130, 246, 0.15);
+            box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.25), 0 4px 6px -2px rgba(15, 23, 42, 0.15);
             transition: transform 0.3s ease, box-shadow 0.3s ease;
             position: relative;
             overflow: hidden;
@@ -97,7 +129,7 @@
 
         .stat-card:hover {
             transform: translateY(-5px);
-            box-shadow: 0 20px 25px -5px rgba(59, 130, 246, 0.4), 0 10px 10px -5px rgba(59, 130, 246, 0.2);
+            box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.35), 0 10px 10px -5px rgba(15, 23, 42, 0.2);
         }
 
         /* Subtle background pattern inside card */
@@ -137,7 +169,7 @@
         /* Page Title */
         .page-title {
             font-weight: 700;
-            color: var(--text-main);
+            color: #ffffff;
             letter-spacing: -1px;
             margin-bottom: 2rem;
         }
@@ -146,7 +178,7 @@
         .alert {
             border-radius: 12px;
             border: none;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
         }
     </style>
 </head>
@@ -187,7 +219,7 @@
     </nav>
 
     <!-- Main Content -->
-    <div class="container mt-5 pt-3">
+    <div class="container main-content mt-5 pt-3 pb-5">
         {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
         {% for category, message in messages %}
