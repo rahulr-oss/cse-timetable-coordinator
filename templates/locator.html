@@ -1,125 +1,84 @@
-{% extends 'base.html' %} {% block content %}
-<h2>Faculty Status Locator</h2>
-<form method="POST" class="row g-3 mt-3 align-items-end">
-  <div class="col-md-3">
-    <label for="day" class="form-label">Day</label>
-    <select name="day" id="day" class="form-select" required>
-      <option value="Monday" {% if req_day="" ="Monday" %}selected{% endif %}>
-        Monday
-      </option>
-      <option value="Tuesday" {% if req_day="" ="Tuesday" %}selected{% endif %}>
-        Tuesday
-      </option>
-      <option
-        value="Wednesday"
-        {%
-        if
-        req_day=""
-        ="Wednesday"
-        %}selected{%
-        endif
-        %}
-      >
-        Wednesday
-      </option>
-      <option
-        value="Thursday"
-        {%
-        if
-        req_day=""
-        ="Thursday"
-        %}selected{%
-        endif
-        %}
-      >
-        Thursday
-      </option>
-      <option value="Friday" {% if req_day="" ="Friday" %}selected{% endif %}>
-        Friday
-      </option>
-      <option
-        value="Saturday"
-        {%
-        if
-        req_day=""
-        ="Saturday"
-        %}selected{%
-        endif
-        %}
-      >
-        Saturday
-      </option>
-    </select>
-  </div>
-  <div class="col-md-2">
-    <label for="period" class="form-label">Period</label>
-    <select name="period" class="form-select" required>
-      {% for p, timing in period_timings.items() %}
-      <option
-        value="{{ p }}"
-        {%
-        if
-        req_period|string=""
-        ="p|string"
-        %}selected{%
-        endif
-        %}
-      >
-        {{ timing }}
-      </option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-md-5">
-    <label for="query" class="form-label">Faculty Name or ID</label>
-    <input
-      type="text"
-      class="form-control"
-      id="query"
-      name="query"
-      placeholder="e.g., Bhavana"
-      value="{{ req_query }}"
-      required
-    />
-  </div>
-  <div class="col-md-2">
-    <button type="submit" class="btn btn-primary w-100">Check Status</button>
-  </div>
+{% extends 'base.html' %}
+{% block content %}
+<h2>Class Locator</h2>
+<form method="POST" class="row g-3 mt-3">
+    <div class="col-auto">
+        <select name="day" class="form-select" required>
+            <option value="Monday" {{ 'selected' if req_day == 'Monday' else '' }}>Monday</option>
+            <option value="Tuesday" {{ 'selected' if req_day == 'Tuesday' else '' }}>Tuesday</option>
+            <option value="Wednesday" {{ 'selected' if req_day == 'Wednesday' else '' }}>Wednesday</option>
+            <option value="Thursday" {{ 'selected' if req_day == 'Thursday' else '' }}>Thursday</option>
+            <option value="Friday" {{ 'selected' if req_day == 'Friday' else '' }}>Friday</option>
+            <option value="Saturday" {{ 'selected' if req_day == 'Saturday' else '' }}>Saturday</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <select name="period" class="form-select" required>
+            {% for p, timing in period_timings.items() %}
+            <option value="{{ p }}" {{ 'selected' if req_period|string == p|string else '' }}>
+                {{ timing }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4">
+        <input type="text"
+               name="query"
+               class="form-control"
+               placeholder="Enter Faculty ID or Name (optional)"
+               value="{{ req_query }}">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Locate</button>
+    </div>
 </form>
 
-{% if searched %} {% if results|length > 0 %}
-<h4 class="mt-4">Results for {{ req_day }}, Period {{ req_period }}</h4>
-<table class="table table-striped mt-2">
-  <thead>
-    <tr>
-      <th>Faculty</th>
-      <th>Status</th>
-      <th>Class/Location</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for r in results %}
-    <tr>
-      <td>{{ r.name }} ({{ r.id }})</td>
-      <td>
-        {% if r.is_occupied %}
-        <span class="badge bg-danger">In Class</span>
-        {% elif req_period == '4' %}
-        <span class="badge bg-warning text-dark">Lunch Break</span>
-        {% else %}
-        <span class="badge bg-success">Free</span>
-        {% endif %}
-      </td>
-      <td>
-        {% if r.is_occupied %} {{ r.subject_details }} {% elif req_period == '4'
-        %} Available / Lunch {% else %} Available {% endif %}
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<div class="alert alert-warning mt-4">
-  No faculty found matching that name or ID.
-</div>
-{% endif %} {% endif %} {% endblock %}
+{% if searched %}
+    {% set selected_timing = period_timings.get(req_period|int, 'Period ' ~ req_period) %}
+    {% if results|length > 0 %}
+    <h4 class="mt-4">Faculty Location for {{ req_day }} ({{ selected_timing }})</h4>
+    <table class="table table-striped align-middle mt-3">
+        <thead>
+            <tr>
+                <th>Faculty ID</th>
+                <th>Name</th>
+                <th>Status</th>
+                <th>Class / Room Details</th>
+                <th class="text-center">View Timetable</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in results %}
+            <tr>
+                <td>{{ r.id }}</td>
+                <td>{{ r.name }}</td>
+                <td>
+                    {% if r.is_occupied %}
+                    <span class="badge bg-danger">In Class</span>
+                    {% else %}
+                    <span class="badge bg-success">Free</span>
+                    {% endif %}
+                </td>
+                <td>{{ r.subject_details }}</td>
+                <td class="text-center">
+                    <a href="{{ url_for('view_timetable', faculty_id=r.id) }}"
+                       class="btn btn-sm btn-outline-primary"
+                       title="View {{ r.name }}'s Timetable"
+                       aria-label="View Timetable for {{ r.name }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/>
+                            <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"/>
+                        </svg>
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="alert alert-warning mt-4">
+        No matching faculty found for "{{ req_query }}".
+    </div>
+    {% endif %}
+{% endif %}
+{% endblock %}

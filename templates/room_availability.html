@@ -98,6 +98,13 @@ endblock %} {% block content %}
 req_period) %}
 
 <div
+  id="roomDataStore"
+  data-rooms="{{ room_data.rooms | tojson | forceescape }}"
+  data-timing="{{ selected_timing }}"
+  hidden
+></div>
+
+<div
   class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"
 >
   <div>
@@ -144,36 +151,28 @@ req_period) %}
 <div class="card p-3 mb-4">
   <form method="POST" class="row g-3 align-items-end">
     <div class="col-md-3 col-sm-6">
-      <label class="form-label fw-semibold small text-muted mb-1"
-        >Day of Week</label
-      >
+      <label class="form-label fw-semibold small text-muted mb-1">
+        Day of Week
+      </label>
       <select name="day" class="form-select" required>
-        {% for d in days %}
-        <option value="{{ d }}" {% if req_day="" ="d" %}selected{% endif %}>
-          {{ d }}
-        </option>
-        {% endfor %}
+        {% for d in days %} {% if req_day == d %}
+        <option value="{{ d }}" selected>{{ d }}</option>
+        {% else %}
+        <option value="{{ d }}">{{ d }}</option>
+        {% endif %} {% endfor %}
       </select>
     </div>
     <div class="col-md-4 col-sm-6">
-      <label class="form-label fw-semibold small text-muted mb-1"
-        >Time Slot</label
-      >
+      <label class="form-label fw-semibold small text-muted mb-1">
+        Time Slot
+      </label>
       <select name="period" class="form-select" required>
-        {% for p, timing in period_timings.items() %}
-        <option
-          value="{{ p }}"
-          {%
-          if
-          req_period|int=""
-          ="p|int"
-          %}selected{%
-          endif
-          %}
-        >
-          {{ timing }}
-        </option>
-        {% endfor %}
+        {% for p, timing in period_timings.items() %} {% if req_period|int ==
+        p|int %}
+        <option value="{{ p }}" selected>{{ timing }}</option>
+        {% else %}
+        <option value="{{ p }}">{{ timing }}</option>
+        {% endif %} {% endfor %}
       </select>
     </div>
     <div class="col-md-2 col-sm-4">
@@ -182,9 +181,9 @@ req_period) %}
       </button>
     </div>
     <div class="col-md-3 col-sm-8">
-      <label class="form-label fw-semibold small text-muted mb-1"
-        >Filter Room Number</label
-      >
+      <label class="form-label fw-semibold small text-muted mb-1">
+        Filter Room Number
+      </label>
       <input
         type="text"
         id="roomSearchInput"
@@ -223,40 +222,27 @@ req_period) %}
 <!-- Room Grid -->
 {% if room_data.rooms|length > 0 %}
 <div class="room-grid" id="roomGrid">
-  {% for r in room_data.rooms %}
+  {% for r in room_data.rooms %} {% if r.is_occupied %}
   <div
-    class="room-tile {{ 'tile-occupied' if r.is_occupied else 'tile-available' }}"
+    class="room-tile tile-occupied"
     data-status="{{ r.status }}"
     data-room="{{ r.room }}"
-    {%
-    if
-    r.is_occupied
-    %}
     role="button"
     tabindex="0"
     title="Click to view occupancy details for {{ r.room }}"
-    onclick="openRoomModal('{{ r.room }}')"
-    onkeydown="if(event.key==='Enter'||event.key===' '){openRoomModal('{{ r.room }}');}"
-    {%
-    endif
-    %}
   >
     <div class="d-flex justify-content-between align-items-start gap-2">
       <span class="room-code">{{ r.room }}</span>
-      {% if r.is_occupied %}
       <span class="badge bg-danger">OCCUPIED</span>
-      {% else %}
-      <span class="badge bg-success">AVAILABLE</span>
-      {% endif %}
     </div>
-
-    {% if r.is_occupied %} {% set first = r.allocations[0] %}
+    {% set first = r.allocations[0] %}
     <div class="room-meta">
       <div class="fw-semibold text-dark text-truncate">
         {{ first.faculty_name }}
       </div>
       <div>
-        {{ first.semester }} • {{ first.stream }} • {{ first.timetable }}
+        {{ first.semester }} &bull; {{ first.stream }} &bull; {{ first.timetable
+        }}
       </div>
       {% if r.allocations|length > 1 %}
       <div class="text-danger fw-semibold small mt-1">
@@ -264,13 +250,22 @@ req_period) %}
       </div>
       {% endif %}
     </div>
-    {% else %}
+  </div>
+  {% else %}
+  <div
+    class="room-tile tile-available"
+    data-status="{{ r.status }}"
+    data-room="{{ r.room }}"
+  >
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <span class="room-code">{{ r.room }}</span>
+      <span class="badge bg-success">AVAILABLE</span>
+    </div>
     <div class="room-meta text-success fw-medium">
       Free for classes, meetings, or exams
     </div>
-    {% endif %}
   </div>
-  {% endfor %}
+  {% endif %} {% endfor %}
 </div>
 {% else %}
 <div class="alert alert-warning">
@@ -314,109 +309,135 @@ req_period) %}
 </div>
 
 <script>
-  const ROOM_CARDS_DATA = {{ room_data.rooms | tojson }};
-  const SELECTED_TIMING = {{ selected_timing | tojson }};
+  const roomDataStore = document.getElementById("roomDataStore");
+  const ROOM_CARDS_DATA = JSON.parse(roomDataStore.dataset.rooms || "[]");
+  const SELECTED_TIMING = roomDataStore.dataset.timing || "";
   const ROOM_LOOKUP = {};
-  ROOM_CARDS_DATA.forEach(item => {
-      ROOM_LOOKUP[item.room] = item;
+
+  ROOM_CARDS_DATA.forEach((item) => {
+    ROOM_LOOKUP[item.room] = item;
   });
 
   function escapeHtml(str) {
-      return String(str ?? '')
-          .replace(/&/g, '&')
-          .replace(/</g, '<')
-          .replace(/>/g, '>')
-          .replace(/"/g, '"');
+    const div = document.createElement("div");
+    div.textContent = String(str ?? "");
+    return div.innerHTML;
   }
 
   function openRoomModal(roomCode) {
-      const roomObj = ROOM_LOOKUP[roomCode];
-      if (!roomObj || !roomObj.is_occupied) return;
+    const roomObj = ROOM_LOOKUP[roomCode];
+    if (!roomObj || !roomObj.is_occupied) return;
 
-      document.getElementById('occupiedRoomModalLabel').innerHTML =
-          `<i class="fa-solid fa-door-closed me-2"></i>${escapeHtml(roomCode)} — Occupied`;
+    document.getElementById("occupiedRoomModalLabel").innerHTML =
+      `<i class="fa-solid fa-door-closed me-2"></i>${escapeHtml(roomCode)} &mdash; Occupied`;
 
-      const html = roomObj.allocations.map((alloc, idx) => `
-          <div class="${idx > 0 ? 'pt-3 mt-3 border-top' : ''}">
-              <div class="detail-grid">
-                  <div class="detail-label">Room Number</div>
-                  <div class="detail-val fw-bold">${escapeHtml(alloc.room)}</div>
+    const html = roomObj.allocations
+      .map(
+        (alloc, idx) => `
+          <div class="${idx > 0 ? "pt-3 mt-3 border-top" : ""}">
+            <div class="detail-grid">
+              <div class="detail-label">Room Number</div>
+              <div class="detail-val fw-bold">${escapeHtml(alloc.room)}</div>
 
-                  <div class="detail-label">Faculty Name</div>
-                  <div class="detail-val">${escapeHtml(alloc.faculty_name)}</div>
+              <div class="detail-label">Faculty Name</div>
+              <div class="detail-val">${escapeHtml(alloc.faculty_name)}</div>
 
-                  <div class="detail-label">Faculty ID</div>
-                  <div class="detail-val">${escapeHtml(alloc.faculty_id)}</div>
+              <div class="detail-label">Faculty ID</div>
+              <div class="detail-val">${escapeHtml(alloc.faculty_id)}</div>
 
-                  <div class="detail-label">Semester</div>
-                  <div class="detail-val">${escapeHtml(alloc.semester)}</div>
+              <div class="detail-label">Semester</div>
+              <div class="detail-val">${escapeHtml(alloc.semester)}</div>
 
-                  <div class="detail-label">Stream</div>
-                  <div class="detail-val">${escapeHtml(alloc.stream)}</div>
+              <div class="detail-label">Stream</div>
+              <div class="detail-val">${escapeHtml(alloc.stream)}</div>
 
-                  <div class="detail-label">Timetable ID</div>
-                  <div class="detail-val">${escapeHtml(alloc.timetable)}</div>
+              <div class="detail-label">Timetable ID</div>
+              <div class="detail-val">${escapeHtml(alloc.timetable)}</div>
 
-                  <div class="detail-label">Subject</div>
-                  <div class="detail-val">${escapeHtml(alloc.subject)}</div>
+              <div class="detail-label">Subject</div>
+              <div class="detail-val">${escapeHtml(alloc.subject)}</div>
 
-                  <div class="detail-label">Day</div>
-                  <div class="detail-val">${escapeHtml(alloc.day)}</div>
+              <div class="detail-label">Day</div>
+              <div class="detail-val">${escapeHtml(alloc.day)}</div>
 
-                  <div class="detail-label">Period</div>
-                  <div class="detail-val">Period ${escapeHtml(alloc.period)} (${escapeHtml(SELECTED_TIMING)})</div>
-              </div>
-              <div class="mt-3">
-                  <a href="/faculty/${encodeURIComponent(alloc.faculty_id)}" class="btn btn-sm btn-outline-primary">
-                      View ${escapeHtml(alloc.faculty_name)}'s Timetable
-                  </a>
-              </div>
+              <div class="detail-label">Period</div>
+              <div class="detail-val">Period ${escapeHtml(alloc.period)} (${escapeHtml(SELECTED_TIMING)})</div>
+            </div>
+            <div class="mt-3">
+              <a href="/faculty/${encodeURIComponent(alloc.faculty_id)}" class="btn btn-sm btn-outline-primary">
+                View ${escapeHtml(alloc.faculty_name)}'s Timetable
+              </a>
+            </div>
           </div>
-      `).join('');
+        `,
+      )
+      .join("");
 
-      document.getElementById('occupiedRoomModalBody').innerHTML = html;
-      const modal = new bootstrap.Modal(document.getElementById('occupiedRoomModal'));
-      modal.show();
+    document.getElementById("occupiedRoomModalBody").innerHTML = html;
+    const modal = new bootstrap.Modal(
+      document.getElementById("occupiedRoomModal"),
+    );
+    modal.show();
   }
+
+  // Click and keyboard handlers for occupied room tiles
+  document.querySelectorAll(".room-tile.tile-occupied").forEach((tile) => {
+    tile.addEventListener("click", () => {
+      openRoomModal(tile.dataset.room);
+    });
+    tile.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openRoomModal(tile.dataset.room);
+      }
+    });
+  });
 
   // Client-side status filter + room text search
-  let activeStatusFilter = 'all';
-  const filterTabs = document.querySelectorAll('.filter-tab');
-  const searchInput = document.getElementById('roomSearchInput');
+  let activeStatusFilter = "all";
+  const filterTabs = document.querySelectorAll(".filter-tab");
+  const searchInput = document.getElementById("roomSearchInput");
 
   function applyRoomFilters() {
-      const query = (searchInput ? searchInput.value : '').trim().toUpperCase();
-      document.querySelectorAll('.room-tile').forEach(tile => {
-          const status = tile.getAttribute('data-status');
-          const room = tile.getAttribute('data-room').toUpperCase();
-          const statusMatch = (activeStatusFilter === 'all') || (status === activeStatusFilter);
-          const textMatch = !query || room.includes(query);
-          tile.style.display = (statusMatch && textMatch) ? '' : 'none';
-      });
+    const query = (searchInput ? searchInput.value : "").trim().toUpperCase();
+    document.querySelectorAll(".room-tile").forEach((tile) => {
+      const status = tile.getAttribute("data-status");
+      const room = tile.getAttribute("data-room").toUpperCase();
+      const statusMatch =
+        activeStatusFilter === "all" || status === activeStatusFilter;
+      const textMatch = !query || room.includes(query);
+      tile.style.display = statusMatch && textMatch ? "" : "none";
+    });
   }
 
-  filterTabs.forEach(btn => {
-      btn.addEventListener('click', () => {
-          filterTabs.forEach(b => {
-              b.classList.remove('active', 'btn-dark', 'btn-success', 'btn-danger');
-              const f = b.getAttribute('data-filter');
-              if (f === 'all') b.classList.add('btn-outline-dark');
-              if (f === 'AVAILABLE') b.classList.add('btn-outline-success');
-              if (f === 'OCCUPIED') b.classList.add('btn-outline-danger');
-          });
-
-          activeStatusFilter = btn.getAttribute('data-filter');
-          btn.classList.remove('btn-outline-dark', 'btn-outline-success', 'btn-outline-danger');
-          if (activeStatusFilter === 'all') btn.classList.add('btn-dark', 'active');
-          if (activeStatusFilter === 'AVAILABLE') btn.classList.add('btn-success', 'active');
-          if (activeStatusFilter === 'OCCUPIED') btn.classList.add('btn-danger', 'active');
-
-          applyRoomFilters();
+  filterTabs.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      filterTabs.forEach((b) => {
+        b.classList.remove("active", "btn-dark", "btn-success", "btn-danger");
+        const f = b.getAttribute("data-filter");
+        if (f === "all") b.classList.add("btn-outline-dark");
+        if (f === "AVAILABLE") b.classList.add("btn-outline-success");
+        if (f === "OCCUPIED") b.classList.add("btn-outline-danger");
       });
+
+      activeStatusFilter = btn.getAttribute("data-filter");
+      btn.classList.remove(
+        "btn-outline-dark",
+        "btn-outline-success",
+        "btn-outline-danger",
+      );
+      if (activeStatusFilter === "all") btn.classList.add("btn-dark", "active");
+      if (activeStatusFilter === "AVAILABLE")
+        btn.classList.add("btn-success", "active");
+      if (activeStatusFilter === "OCCUPIED")
+        btn.classList.add("btn-danger", "active");
+
+      applyRoomFilters();
+    });
   });
 
   if (searchInput) {
-      searchInput.addEventListener('input', applyRoomFilters);
+    searchInput.addEventListener("input", applyRoomFilters);
   }
 </script>
 {% endblock %}
