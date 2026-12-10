@@ -1,4 +1,3 @@
-
 import os
 import tempfile
 from functools import wraps
@@ -15,6 +14,7 @@ from werkzeug.utils import secure_filename
 
 from services.availability_engine import search_availability
 from services.excel_importer import process_excel
+from services.room_engine import get_room_availability
 
 
 # Load .env.local first, then .env / Render environment variables
@@ -567,6 +567,54 @@ def timetable_search():
         results=results,
         searched=searched,
         req_query=req_query
+    )
+
+
+# --------------------------------------------------
+# ROOM AVAILABILITY & CLASSROOM OCCUPANCY
+# --------------------------------------------------
+
+@app.route("/room-availability", methods=["GET", "POST"])
+def room_availability():
+
+    days = [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday"
+    ]
+
+    if request.method == "POST":
+        req_day = request.form.get("day", "Monday")
+        req_period = request.form.get("period", "1")
+    else:
+        req_day = request.args.get("day", "Monday")
+        req_period = request.args.get("period", "1")
+
+    if req_day not in days:
+        req_day = "Monday"
+
+    try:
+        period_num = int(req_period)
+        if period_num not in PERIOD_TIMINGS:
+            period_num = 1
+    except (TypeError, ValueError):
+        period_num = 1
+
+    room_data = get_room_availability(
+        req_day,
+        period_num,
+        get_db()
+    )
+
+    return render_template(
+        "room_availability.html",
+        days=days,
+        req_day=req_day,
+        req_period=period_num,
+        room_data=room_data
     )
 
 

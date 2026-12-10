@@ -132,6 +132,7 @@
                     <a class="nav-link {{ 'active' if request.path == '/search' }}" href="/search">Availability Search</a>
                     <a class="nav-link {{ 'active' if request.path == '/locator' }}" href="/locator">Class Locator</a>
                     <a class="nav-link {{ 'active' if request.path == '/timetable' or request.path.startswith('/faculty/') }}" href="{{ url_for('timetable_search') }}">TimeTable</a>
+                    <a class="nav-link {{ 'active' if request.path == '/room-availability' }}" href="{{ url_for('room_availability') }}">Room Availability</a>
                     {% if show_import_module %}
                     <a class="nav-link {{ 'active' if request.path == '/import' }}" href="/import">Import Excel</a>
                     {% endif %}
