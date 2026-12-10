@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}CSE Deputy HODs – November 2026{% endblock %}
+{% block container_class %}container-fluid px-0 pb-4{% endblock %}
+
+{% block content %}
+<style>
+.cse-home *{box-sizing:border-box}
+.cse-home{color:#162033;font-family:Inter,sans-serif}
+.cse-home .wrap{width:100%;max-width:1920px;margin:0 auto;padding:30px 40px 34px;display:flex;flex-direction:column}
+.cse-home .top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.cse-home .title{min-width:0;max-width:100%}
+.cse-home .title .k{font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:#4A5873;font-weight:600}
+.cse-home .title h1{margin:4px 0 0;font-family:Inter,sans-serif;font-size:36px;line-height:1.22;font-weight:700;color:#12234A}
+.cse-home .stats{display:flex;gap:12px;flex-wrap:wrap}
+.cse-home .stat{background:rgba(255,255,255,.94);border:1px solid #D8E0EB;border-radius:10px;padding:8px 18px;text-align:center}
+.cse-home .stat b{display:block;font-size:26px;color:#12234A;line-height:30px}
+.cse-home .stat span{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#4A5873;font-weight:600}
+/* Organization hierarchy: HOD is the root; all three Dy HOD cards are direct children. */
+.cse-home .hodrow{display:flex;justify-content:center;margin-top:18px;position:relative;z-index:1}
+.cse-home .hod{width:max-content;max-width:100%;background:#12234A;color:#fff;border-radius:12px;padding:12px 34px;text-align:center;position:relative}
+.cse-home .hod .k{font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:#F2C14E;font-weight:600}
+.cse-home .hod .v{font-size:24px;line-height:1.25;font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+.cse-home .conn{position:relative;height:42px;flex:none}
+.cse-home .conn .v{position:absolute;left:50%;top:0;width:2px;height:20px;background:#9AA8BF;transform:translateX(-50%)}
+.cse-home .conn .h{position:absolute;left:16.66%;right:16.66%;top:20px;height:2px;background:#9AA8BF}
+.cse-home .conn i{position:absolute;top:20px;width:2px;height:22px;background:#9AA8BF}
+.cse-home .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;width:100%;align-items:stretch}
+.cse-home .dy-card{min-width:0;background:rgba(255,255,255,.96);border:1px solid #D8E0EB;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 12px rgba(18,35,74,.07);position:relative}
+.cse-home .ch{background:var(--a);color:#fff;padding:12px 20px}
+.cse-home .tag{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.cse-home .room{background:rgba(255,255,255,.2);padding:2px 9px;border-radius:20px;letter-spacing:.06em;white-space:normal}
+.cse-home .ch .nm{font-size:24px;line-height:1.25;font-weight:700;margin-top:5px;font-family:Inter,sans-serif;overflow-wrap:anywhere;word-break:normal}
+.cse-home .body{min-width:0;padding:14px 22px 16px;display:flex;flex-direction:column;gap:16px}
+.cse-home .sec{min-width:0}
+.cse-home .lab{font-size:14px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#4A5873;border-bottom:2px solid var(--a);padding-bottom:4px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.cse-home .lab b{color:var(--a);font-size:16px;letter-spacing:0}
+.cse-home .sr{display:flex;gap:10px;min-width:0;font-size:17px;line-height:25px}
+.cse-home .sr>span:last-child{min-width:0;overflow-wrap:anywhere}
+.cse-home .yl{width:76px;flex:0 0 76px;color:#4A5873;font-weight:600}
+.cse-home .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;min-width:0}
+.cse-home ul{list-style:none;margin:0;padding:0;min-width:0}
+.cse-home li{display:flex;align-items:flex-start;gap:8px;min-width:0;font-size:17px;line-height:25px;white-space:normal}
+.cse-home li>span:last-child{min-width:0;overflow-wrap:anywhere;word-break:normal}
+.cse-home li .n{width:22px;flex:0 0 22px;text-align:right;color:#8592A8;font-size:14px;font-variant-numeric:tabular-nums}
+.cse-home li.leave{color:#767676;font-style:italic}
+@media(max-width:1200px){
+ .cse-home .wrap{padding:24px 22px 30px}
+ .cse-home .cards{gap:18px}
+ .cse-home .body{padding:13px 16px 15px}
+ .cse-home .two{gap:12px}
+ .cse-home li,.cse-home .sr{font-size:15px;line-height:23px}
+ .cse-home .ch .nm{font-size:21px}
+}
+@media(max-width:900px){
+ .cse-home .wrap{padding:20px 16px 26px}
+ .cse-home .title h1{font-size:29px}
+ .cse-home .conn{height:30px}
+ .cse-home .conn .v{height:30px}
+ .cse-home .conn .h,.cse-home .conn i{display:none}
+ .cse-home .cards{grid-template-columns:minmax(0,1fr);gap:18px;position:relative;padding-left:22px}
+ /* On narrow screens the same parent-child hierarchy becomes a vertical tree. */
+ .cse-home .cards:before{content:"";position:absolute;left:8px;top:0;bottom:24px;width:2px;background:#9AA8BF}
+ .cse-home .dy-card:before{content:"";position:absolute;left:-15px;top:30px;width:15px;height:2px;background:#9AA8BF}
+ .cse-home .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ .cse-home .wrap{padding:16px 12px 22px}
+ .cse-home .top{gap:12px}
+ .cse-home .title .k{font-size:11px;letter-spacing:.11em;line-height:1.5}
+ .cse-home .title h1{font-size:24px;line-height:1.2}
+ .cse-home .stats{gap:7px}
+ .cse-home .stat{padding:6px 10px;flex:1 1 calc(25% - 7px)}
+ .cse-home .stat b{font-size:21px;line-height:25px}
+ .cse-home .stat span{font-size:9px;letter-spacing:.06em}
+ .cse-home .hod{padding:11px 18px}
+ .cse-home .hod .k{font-size:10px;letter-spacing:.1em}
+ .cse-home .hod .v{font-size:19px}
+ .cse-home .cards{padding-left:18px;gap:15px}
+ .cse-home .cards:before{left:6px}
+ .cse-home .dy-card:before{left:-13px;width:13px}
+ .cse-home .ch{padding:11px 14px}
+ .cse-home .tag{font-size:11px}
+ .cse-home .ch .nm{font-size:19px}
+ .cse-home .body{padding:12px 14px 14px;gap:14px}
+ .cse-home .two{grid-template-columns:minmax(0,1fr);gap:12px}
+ .cse-home .sr{font-size:14px;line-height:21px;gap:7px}
+ .cse-home .yl{width:65px;flex-basis:65px}
+ .cse-home li{font-size:14px;line-height:21px}
+ .cse-home .lab{font-size:12px}
+}
+</style>
+
+<div class="cse-home">
+<div class="wrap">
+<div class="top"><div class="title"><div class="k">Aditya University · Computer Science &amp; Engineering</div><h1>Deputy HODs – Division of Responsibilities</h1></div>
+<div class="stats"><div class="stat"><b>68</b><span>Faculty</span></div><div class="stat"><b>7</b><span>TAs</span></div><div class="stat"><b>22</b><span>Programmers</span></div><div class="stat"><b>Nov</b><span>2026</span></div></div></div>
+<div class="hodrow"><div class="hod"><div class="k">Head of the Department</div><div class="v">Dr. A Phani Sridhar</div></div></div>
+<div class="conn"><div class="v"></div><div class="h"></div><i style="left:16.66%"></i><i style="left:50%"></i><i style="left:calc(83.33% - 2px)"></i></div>
+<div class="cards"><div class="dy-card" style="--a:#2563EB">
+<div class="ch"><div class="tag"><span>Dy HOD 1</span><span class="room">Room RB-216</span></div><div class="nm">Dr. Chandra Sekhar K</div></div>
+<div class="body">
+<div class="sec"><div class="lab">Students division</div><div class="sr"><span class="yl">IV Year</span><span>IV CSE – A Section</span></div><div class="sr"><span class="yl">III Year</span><span>Machine Intelligence – 5 Sections</span></div><div class="sr"><span class="yl">II Year</span><span>Machine Intelligence – 9 Sections</span></div><div class="sr"><span class="yl">M.Tech</span><span>—</span></div></div>
+<div class="sec"><div class="lab">Faculty <b>22</b></div><div class="two"><ul><li class=""><span class="n">1</span><span>Arasada Rakesh</span></li><li class=""><span class="n">2</span><span>Chikkala Lova Lakshmi</span></li><li class=""><span class="n">3</span><span>Chinnari Mrudula Pothula</span></li><li class=""><span class="n">4</span><span>Dodda Venkata Reddy</span></li><li class=""><span class="n">5</span><span>Dr. K V Siva Prasad Reddy</span></li><li class=""><span class="n">6</span><span>Dr. M.V.B.Murali Krishna M</span></li><li class=""><span class="n">7</span><span>Dr. Sindhu B</span></li><li class=""><span class="n">8</span><span>Dr. Tirukoti Sudha Rani</span></li><li class=""><span class="n">9</span><span>Dr. V Venkata Kamesh</span></li><li class=""><span class="n">10</span><span>Jyothula Vidya</span></li><li class=""><span class="n">11</span><span>Kadiyala Bhavani</span></li></ul><ul><li class=""><span class="n">12</span><span>Kagithapu Rajendra</span></li><li class=""><span class="n">13</span><span>Kasichainula Vydehi</span></li><li class=""><span class="n">14</span><span>KNS Varaprasad</span></li><li class=""><span class="n">15</span><span>Nookala Jaya Pavani</span></li><li class=""><span class="n">16</span><span>Ramesh Kothapalli</span></li><li class=""><span class="n">17</span><span>Rananki Padma Sri</span></li><li class=""><span class="n">18</span><span>Surimalli Koteswara Rao</span></li><li class=""><span class="n">19</span><span>Sushma Devi Mynam</span></li><li class=""><span class="n">20</span><span>U P Kumar Chaturvedula</span></li><li class=""><span class="n">21</span><span>Mr. V V Gopala Rao</span></li><li class=""><span class="n">22</span><span>Janapaneedi Srilakshmi</span></li></ul></div></div>
+<div class="two">
+<div class="sec"><div class="lab">Teaching assistants <b>2</b></div><ul><li class=""><span class="n">1</span><span>P.V.Suresh</span></li><li class=""><span class="n">2</span><span>Gutti Suneetha</span></li></ul></div>
+<div class="sec"><div class="lab">Programmers <b>7</b></div><ul><li class=""><span class="n">1</span><span>K. Fathima Beebi</span></li><li class=""><span class="n">2</span><span>T. Vijaya Sri</span></li><li class=""><span class="n">3</span><span>Tutipati Swarna Latha</span></li><li class=""><span class="n">4</span><span>Manyam Akhil</span></li><li class=""><span class="n">5</span><span>Gedala Padmaja</span></li><li class=""><span class="n">6</span><span>Jonnada Lakshmi Lalitha</span></li><li class=""><span class="n">7</span><span>Muppidi Ganesh</span></li></ul></div>
+</div></div></div><div class="dy-card" style="--a:#0F9D8A">
+<div class="ch"><div class="tag"><span>Dy HOD 2</span><span class="room">Room JWB-101</span></div><div class="nm">Dr. Hari Jyothula</div></div>
+<div class="body">
+<div class="sec"><div class="lab">Students division</div><div class="sr"><span class="yl">IV Year</span><span>IV CSE – B Section</span></div><div class="sr"><span class="yl">III Year</span><span>Data Engineering (3)</span></div><div class="sr"><span class="yl">II Year</span><span>Data Engineering (5) + SAP (1)</span></div><div class="sr"><span class="yl">M.Tech</span><span>M.Tech – II Year</span></div></div>
+<div class="sec"><div class="lab">Faculty <b>23</b></div><div class="two"><ul><li class=""><span class="n">1</span><span>Dr. Abbireddy Sridhar Reddy</span></li><li class=""><span class="n">2</span><span>Dr. Nagaraju Katta</span></li><li class=""><span class="n">3</span><span>Dr. Subba Rao Polamuri</span></li><li class=""><span class="n">4</span><span>Dr. Appawala Jayanthi</span></li><li class=""><span class="n">5</span><span>Dr. Jalaiah Saikam</span></li><li class=""><span class="n">6</span><span>Dr. Shaik Vahida</span></li><li class=""><span class="n">7</span><span>Gadi Mounica</span></li><li class=""><span class="n">8</span><span>Gandhikota Umamahesh</span></li><li class=""><span class="n">9</span><span>Gubbala Mounika</span></li><li class=""><span class="n">10</span><span>J Lalu Prasad</span></li><li class=""><span class="n">11</span><span>Kaki Ashok Teja</span></li><li class=""><span class="n">12</span><span>Kolaparthi Sai Meenakshi</span></li></ul><ul><li class=""><span class="n">13</span><span>Konala Padmavathi</span></li><li class=""><span class="n">14</span><span>Mr Nalla Siva Kumar</span></li><li class=""><span class="n">15</span><span>Mugi Satish</span></li><li class=""><span class="n">16</span><span>Ponnada Latha Sree</span></li><li class=""><span class="n">17</span><span>Ravikumar Inakoti</span></li><li class=""><span class="n">18</span><span>S Venkata Pavan Kumar</span></li><li class=""><span class="n">19</span><span>Talluri Hari Babu</span></li><li class=""><span class="n">20</span><span>Jyothi Saddi</span></li><li class=""><span class="n">21</span><span>Roshan Prasad</span></li><li class=""><span class="n">22</span><span>Durga Malleswara Rao</span></li><li class=""><span class="n">23</span><span>Satti Pravallika</span></li></ul></div></div>
+<div class="two">
+<div class="sec"><div class="lab">Teaching assistants <b>2</b></div><ul><li class=""><span class="n">1</span><span>Y.Amrutha</span></li><li class=""><span class="n">2</span><span>GVR Pavan Kumar</span></li></ul></div>
+<div class="sec"><div class="lab">Programmers <b>8</b></div><ul><li class=""><span class="n">1</span><span>Ch. Aswini</span></li><li class=""><span class="n">2</span><span>Sangadala Prathyusha Kumari</span></li><li class=""><span class="n">3</span><span>Gollapalli Sruthi</span></li><li class=""><span class="n">4</span><span>Mohammad Salman Basheer</span></li><li class=""><span class="n">5</span><span>Yandra Padma</span></li><li class=""><span class="n">6</span><span>Sana Tulasi Veera Ganika</span></li><li class=""><span class="n">7</span><span>Velagalati Bhaskar</span></li><li class="leave"><span class="n">8</span><span>Sivasarani Pilli (long leave)</span></li></ul></div>
+</div></div></div><div class="dy-card" style="--a:#D9822B">
+<div class="ch"><div class="tag"><span>Dy HOD 3</span><span class="room">Room RB-102</span></div><div class="nm">Dr. P Siva Satya Prasad</div></div>
+<div class="body">
+<div class="sec"><div class="lab">Students division</div><div class="sr"><span class="yl">IV Year</span><span>IV CSE – C Section</span></div><div class="sr"><span class="yl">III Year</span><span>Network Security (3)</span></div><div class="sr"><span class="yl">II Year</span><span>Network Security (4) + Smart Interview (1) + GC (1)</span></div><div class="sr"><span class="yl">M.Tech</span><span>M.Tech – I Year</span></div></div>
+<div class="sec"><div class="lab">Faculty <b>23</b></div><div class="two"><ul><li class=""><span class="n">1</span><span>Alla Devi Prasanthi</span></li><li class=""><span class="n">2</span><span>B L Soma Naidu</span></li><li class=""><span class="n">3</span><span>B.Satya Lakshmi</span></li><li class=""><span class="n">4</span><span>Dr. Appalaraju Grandhi</span></li><li class=""><span class="n">5</span><span>Dr. RVS Lalitha</span></li><li class=""><span class="n">6</span><span>Dr. S Ram Chandra Polisetty</span></li><li class=""><span class="n">7</span><span>Dr. Tatapudi Prabhakara Rao</span></li><li class=""><span class="n">8</span><span>Koneti Durga Bhavani</span></li><li class=""><span class="n">9</span><span>Kunduru Nirosha</span></li><li class=""><span class="n">10</span><span>M Kalyan Ram</span></li><li class=""><span class="n">11</span><span>M V Ajay Kumar Reddy</span></li><li class=""><span class="n">12</span><span>Malakala Mani Ratnam</span></li></ul><ul><li class=""><span class="n">13</span><span>Mirthipati Satyavathi</span></li><li class=""><span class="n">14</span><span>Motupalli Kiran Bhagavan</span></li><li class=""><span class="n">15</span><span>Naga Babu</span></li><li class=""><span class="n">16</span><span>Paramalla Bhuvana Sai</span></li><li class=""><span class="n">17</span><span>Rapaka Rahul</span></li><li class=""><span class="n">18</span><span>Ummidisetti Veera Ramesh</span></li><li class=""><span class="n">19</span><span>JL Sarvani</span></li><li class=""><span class="n">20</span><span>K. Vara Lakshmi</span></li><li class=""><span class="n">21</span><span>G. Jaya Raju</span></li><li class=""><span class="n">22</span><span>Dr. N.Visalakshi</span></li><li class=""><span class="n">23</span><span>Dr. Ch V Sivaram Prasad</span></li></ul></div></div>
+<div class="two">
+<div class="sec"><div class="lab">Teaching assistants <b>3</b></div><ul><li class=""><span class="n">1</span><span>P.Sridhar</span></li><li class=""><span class="n">2</span><span>GVR Pavan Kumar</span></li><li class=""><span class="n">3</span><span>Sai Durga</span></li></ul></div>
+<div class="sec"><div class="lab">Programmers <b>7</b></div><ul><li class=""><span class="n">1</span><span>Alladi Veerababu</span></li><li class=""><span class="n">2</span><span>Jami Devi</span></li><li class=""><span class="n">3</span><span>Gurala Padmavathi</span></li><li class=""><span class="n">4</span><span>Chekka Akshaya</span></li><li class=""><span class="n">5</span><span>Setti Sirisha Devi</span></li><li class=""><span class="n">6</span><span>Thirri Mounika Devi</span></li><li class=""><span class="n">7</span><span>Batreddy Satya Sri Tulasi</span></li></ul></div>
+</div></div></div></div>
+</div>
+</div>
+{% endblock %}

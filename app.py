@@ -1,10 +1,14 @@
+
 import os
 import tempfile
 from functools import wraps
 
 import psycopg2
 from dotenv import load_dotenv
-from flask import Flask, flash, g, redirect, render_template, request, session, url_for
+from flask import (
+    Flask, flash, g, redirect, render_template,
+    request, session, url_for
+)
 from psycopg2.extras import RealDictCursor
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
@@ -12,7 +16,8 @@ from werkzeug.utils import secure_filename
 from services.availability_engine import search_availability
 from services.excel_importer import process_excel
 
-# Load .env.local (from Neon CLI) first, then .env / Render environment variables
+
+# Load .env.local first, then .env / Render environment variables
 load_dotenv(".env.local")
 load_dotenv()
 
@@ -23,20 +28,37 @@ DATABASE_URL = (
     or os.environ.get("POSTGRES_URL")
     or os.environ.get("NEON_DATABASE_URL")
 )
+
 if not DATABASE_URL:
-    raise RuntimeError("Missing DATABASE_URL in environment or .env.local")
+    raise RuntimeError(
+        "Missing DATABASE_URL in environment or .env.local"
+    )
 
 app.secret_key = os.environ.get("FLASK_SECRET_KEY")
+
 if not app.secret_key:
-    raise RuntimeError("Missing FLASK_SECRET_KEY in environment or .env.local")
+    raise RuntimeError(
+        "Missing FLASK_SECRET_KEY in environment or .env.local"
+    )
 
 COORDINATOR_USERNAME = os.environ.get("COORDINATOR_USERNAME")
 COORDINATOR_PASSWORD = os.environ.get("COORDINATOR_PASSWORD")
-if not COORDINATOR_USERNAME or not COORDINATOR_PASSWORD:
-    raise RuntimeError("Missing COORDINATOR_USERNAME or COORDINATOR_PASSWORD in environment or .env.local")
 
-COORDINATOR_PASSWORD_HASH = generate_password_hash(COORDINATOR_PASSWORD)
-UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(tempfile.gettempdir(), "cse_timetable_uploads"))
+if not COORDINATOR_USERNAME or not COORDINATOR_PASSWORD:
+    raise RuntimeError(
+        "Missing COORDINATOR_USERNAME or COORDINATOR_PASSWORD "
+        "in environment or .env.local"
+    )
+
+COORDINATOR_PASSWORD_HASH = generate_password_hash(
+    COORDINATOR_PASSWORD
+)
+
+UPLOAD_DIR = os.environ.get(
+    "UPLOAD_DIR",
+    os.path.join(tempfile.gettempdir(), "cse_timetable_uploads")
+)
+
 
 PERIOD_TIMINGS = {
     1: "09:30 - 10:20",
@@ -49,40 +71,60 @@ PERIOD_TIMINGS = {
     8: "03:40 - 04:30",
 }
 
+
+# --------------------------------------------------
+# DATABASE CONNECTION
+# --------------------------------------------------
+
 def get_db():
     db = getattr(g, "_database", None)
+
     if db is None:
-        db = g._database = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+        db = g._database = psycopg2.connect(
+            DATABASE_URL,
+            cursor_factory=RealDictCursor
+        )
+
     return db
 
 
 @app.teardown_appcontext
 def close_connection(exception):
     db = getattr(g, "_database", None)
+
     if db is not None:
         db.close()
 
 
+# --------------------------------------------------
+# DATABASE INITIALIZATION
+# --------------------------------------------------
+
 def init_db():
     db = get_db()
+
     with db.cursor() as cursor:
-        cursor.execute('''
+
+        cursor.execute("""
             CREATE TABLE IF NOT EXISTS faculty (
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
                 weekly_workload INTEGER DEFAULT 0
             );
-        ''')
-        cursor.execute('''
+        """)
+
+        cursor.execute("""
             CREATE TABLE IF NOT EXISTS timetable (
                 id SERIAL PRIMARY KEY,
-                faculty_id TEXT NOT NULL REFERENCES faculty(id) ON DELETE CASCADE,
+                faculty_id TEXT NOT NULL
+                    REFERENCES faculty(id) ON DELETE CASCADE,
                 day TEXT NOT NULL,
                 period INTEGER NOT NULL,
                 subject_details TEXT DEFAULT '',
                 is_occupied BOOLEAN DEFAULT FALSE
             );
-        ''')
+        """)
+
     db.commit()
 
 
@@ -90,16 +132,29 @@ with app.app_context():
     init_db()
 
 
+# --------------------------------------------------
+# AUTHENTICATION
+# --------------------------------------------------
+
 def is_coordinator_logged_in():
     return session.get("coordinator_logged_in") is True
 
 
 def require_coordinator(f):
+
     @wraps(f)
     def decorated_function(*args, **kwargs):
+
         if not is_coordinator_logged_in():
-            flash("Please log in as coordinator to access Import Excel.", "warning")
-            return redirect(url_for("login", next=request.path))
+            flash(
+                "Please log in as coordinator to access Import Excel.",
+                "warning"
+            )
+
+            return redirect(
+                url_for("login", next=request.path)
+            )
+
         return f(*args, **kwargs)
 
     return decorated_function
@@ -107,7 +162,9 @@ def require_coordinator(f):
 
 @app.context_processor
 def inject_auth_context():
+
     logged_in = is_coordinator_logged_in()
+
     return {
         "show_import_module": logged_in,
         "coordinator_logged_in": logged_in,
@@ -116,199 +173,411 @@ def inject_auth_context():
     }
 
 
+# --------------------------------------------------
+# LOGIN
+# --------------------------------------------------
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
+
     if is_coordinator_logged_in():
         return redirect(url_for("import_excel"))
 
-    next_url = request.args.get("next") or request.form.get("next") or url_for("import_excel")
+    next_url = (
+        request.args.get("next")
+        or request.form.get("next")
+        or url_for("import_excel")
+    )
+
     if not next_url.startswith("/"):
         next_url = url_for("import_excel")
 
     if request.method == "POST":
+
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
-        if username == COORDINATOR_USERNAME and check_password_hash(COORDINATOR_PASSWORD_HASH, password):
+        if (
+            username == COORDINATOR_USERNAME
+            and check_password_hash(
+                COORDINATOR_PASSWORD_HASH,
+                password
+            )
+        ):
+
             session["coordinator_logged_in"] = True
             session["coordinator_user"] = username
-            flash("Coordinator login successful.", "success")
+
+            flash(
+                "Coordinator login successful.",
+                "success"
+            )
+
             return redirect(next_url)
 
-        flash("Invalid coordinator credentials.", "danger")
+        flash(
+            "Invalid coordinator credentials.",
+            "danger"
+        )
 
-    return render_template("login.html", next_url=next_url)
+    return render_template(
+        "login.html",
+        next_url=next_url
+    )
 
+
+# --------------------------------------------------
+# LOGOUT
+# --------------------------------------------------
 
 @app.route("/logout")
 def logout():
+
     session.pop("coordinator_logged_in", None)
     session.pop("coordinator_user", None)
-    flash("Logged out from coordinator session.", "info")
+
+    flash(
+        "Logged out from coordinator session.",
+        "info"
+    )
+
     return redirect(url_for("search"))
 
 
+# --------------------------------------------------
+# HOME PAGE
+# --------------------------------------------------
+
 @app.route("/")
+@app.route("/home")
+def home():
+    return render_template("home.html")
+
+
+# --------------------------------------------------
+# DASHBOARD REDIRECT
+# --------------------------------------------------
+
 @app.route("/dashboard")
 def dashboard():
-    db = get_db()
-    with db.cursor() as cursor:
-        cursor.execute("SELECT COUNT(*) AS cnt FROM faculty;")
-        fac_count = cursor.fetchone()["cnt"]
-        cursor.execute("SELECT COUNT(*) AS cnt FROM timetable WHERE is_occupied = TRUE;")
-        slot_count = cursor.fetchone()["cnt"]
-    return render_template(
-        "dashboard.html",
-        fac_count=fac_count,
-        faculty_count=fac_count,
-        total_faculty=fac_count,
-        count=fac_count,
-        slot_count=slot_count,
-        occupied_slots=slot_count,
-        total_slots=slot_count,
-        total_classes=slot_count,
-    )
+    return redirect(url_for("home"))
 
+
+# --------------------------------------------------
+# IMPORT EXCEL
+# --------------------------------------------------
 
 @app.route("/import", methods=["GET", "POST"])
 @require_coordinator
 def import_excel():
+
     if request.method == "POST":
+
         file = request.files.get("file")
+
         if file and file.filename.endswith((".xls", ".xlsx")):
+
             os.makedirs(UPLOAD_DIR, exist_ok=True)
-            safe_name = secure_filename(file.filename) or "timetable.xlsx"
-            filepath = os.path.join(UPLOAD_DIR, safe_name)
+
+            safe_name = (
+                secure_filename(file.filename)
+                or "timetable.xlsx"
+            )
+
+            filepath = os.path.join(
+                UPLOAD_DIR,
+                safe_name
+            )
+
             file.save(filepath)
+
             try:
-                success, message = process_excel(filepath, get_db())
+                success, message = process_excel(
+                    filepath,
+                    get_db()
+                )
+
             finally:
                 if os.path.exists(filepath):
                     os.remove(filepath)
-            flash(message, "success" if success else "danger")
+
+            flash(
+                message,
+                "success" if success else "danger"
+            )
+
             return redirect(url_for("dashboard"))
-        flash("Invalid file format. Please upload an .xlsx or .xls file.", "warning")
+
+        flash(
+            "Invalid file format. Please upload an .xlsx or .xls file.",
+            "warning"
+        )
+
     return render_template("import.html")
 
 
+# --------------------------------------------------
+# FACULTY AVAILABILITY SEARCH
+# --------------------------------------------------
+
 @app.route("/search", methods=["GET", "POST"])
 def search():
+
     results = []
     req_day = ""
     req_period = ""
+
     if request.method == "POST":
+
         req_day = request.form.get("day", "")
         req_period = request.form.get("period", "")
-        if req_day and req_period:
-            results = search_availability(req_day, int(req_period), get_db())
-    return render_template("search.html", results=results, req_day=req_day, req_period=req_period)
 
+        if req_day and req_period:
+
+            results = search_availability(
+                req_day,
+                int(req_period),
+                get_db()
+            )
+
+    return render_template(
+        "search.html",
+        results=results,
+        req_day=req_day,
+        req_period=req_period
+    )
+
+
+# --------------------------------------------------
+# FACULTY LOCATOR
+# --------------------------------------------------
 
 @app.route("/locator", methods=["GET", "POST"])
 def locator():
+
     results = []
     searched = False
     req_day = ""
     req_period = ""
     req_query = ""
+
     if request.method == "POST":
+
         searched = True
+
         req_day = request.form.get("day", "")
         req_period = request.form.get("period", "")
         req_query = request.form.get("query", "").strip()
+
         if req_day and req_period:
+
             db = get_db()
             search_term = f"%{req_query}%"
-            sql = '''
-                SELECT f.id, f.name, f.weekly_workload,
-                       COALESCE(t.subject_details, 'Free') AS subject_details,
-                       COALESCE(t.is_occupied, FALSE) AS is_occupied
+
+            sql = """
+                SELECT
+                    f.id,
+                    f.name,
+                    f.weekly_workload,
+                    COALESCE(t.subject_details, 'Free')
+                        AS subject_details,
+                    COALESCE(t.is_occupied, FALSE)
+                        AS is_occupied
+
                 FROM faculty f
+
                 LEFT JOIN timetable t
-                  ON f.id = t.faculty_id AND t.day = %s AND t.period = %s
-                WHERE f.id ILIKE %s OR f.name ILIKE %s
+                    ON f.id = t.faculty_id
+                    AND t.day = %s
+                    AND t.period = %s
+
+                WHERE
+                    f.id ILIKE %s
+                    OR f.name ILIKE %s
+
                 ORDER BY f.name ASC;
-            '''
+            """
+
             with db.cursor() as cursor:
-                cursor.execute(sql, (req_day, int(req_period), search_term, search_term))
+
+                cursor.execute(
+                    sql,
+                    (
+                        req_day,
+                        int(req_period),
+                        search_term,
+                        search_term
+                    )
+                )
+
                 results = cursor.fetchall()
+
     return render_template(
         "locator.html",
         results=results,
         searched=searched,
         req_day=req_day,
         req_period=req_period,
-        req_query=req_query,
+        req_query=req_query
     )
 
 
+# --------------------------------------------------
+# INDIVIDUAL FACULTY TIMETABLE
+# --------------------------------------------------
+
 @app.route("/faculty/<faculty_id>")
 def view_timetable(faculty_id):
+
     db = get_db()
+
     with db.cursor() as cursor:
-        cursor.execute("SELECT * FROM faculty WHERE id = %s;", (faculty_id.strip(),))
+
+        cursor.execute(
+            "SELECT * FROM faculty WHERE id = %s;",
+            (faculty_id.strip(),)
+        )
+
         faculty = cursor.fetchone()
+
         if not faculty:
             return "Faculty not found", 404
 
         cursor.execute(
-            '''SELECT day, period, subject_details, is_occupied
-               FROM timetable WHERE faculty_id = %s;''',
-            (faculty["id"],),
+            """
+            SELECT
+                day,
+                period,
+                subject_details,
+                is_occupied
+
+            FROM timetable
+
+            WHERE faculty_id = %s;
+            """,
+            (faculty["id"],)
         )
+
         entries = cursor.fetchall()
 
-    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-    schedule = {day: {p: "Free" for p in range(1, 9)} for day in days}
+    days = [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday"
+    ]
+
+    schedule = {
+        day: {
+            p: "Free"
+            for p in range(1, 9)
+        }
+        for day in days
+    }
 
     for entry in entries:
+
         d = entry["day"]
         p = entry["period"]
-        if d in schedule and p in schedule[d] and entry["is_occupied"]:
+
+        if (
+            d in schedule
+            and p in schedule[d]
+            and entry["is_occupied"]
+        ):
             schedule[d][p] = entry["subject_details"]
 
     for d in days:
+
         if schedule[d][4] == "Free":
             schedule[d][4] = "Lunch"
 
-    return render_template("timetable.html", faculty=faculty, schedule=schedule, days=days)
+    return render_template(
+        "timetable.html",
+        faculty=faculty,
+        schedule=schedule,
+        days=days
+    )
+
+
+# --------------------------------------------------
+# TIMETABLE SEARCH
+# --------------------------------------------------
 
 @app.route("/timetable", methods=["GET", "POST"])
 def timetable_search():
+
     results = []
     searched = False
     req_query = ""
 
     if request.method == "POST":
+
         searched = True
-        req_query = request.form.get("query", "").strip()
+
+        req_query = request.form.get(
+            "query", ""
+        ).strip()
+
         tokens = req_query.split()
 
         if tokens:
+
             db = get_db()
+
             conditions = []
             params = []
+
             for token in tokens:
+
                 pattern = f"%{token}%"
-                conditions.append("(id ILIKE %s OR name ILIKE %s)")
-                params.extend([pattern, pattern])
+
+                conditions.append(
+                    "(id ILIKE %s OR name ILIKE %s)"
+                )
+
+                params.extend([
+                    pattern,
+                    pattern
+                ])
 
             sql = f"""
                 SELECT id, name
+
                 FROM faculty
+
                 WHERE {" AND ".join(conditions)}
+
                 ORDER BY name ASC;
             """
+
             with db.cursor() as cursor:
-                cursor.execute(sql, tuple(params))
+
+                cursor.execute(
+                    sql,
+                    tuple(params)
+                )
+
                 results = cursor.fetchall()
 
     return render_template(
         "timetable_search.html",
         results=results,
         searched=searched,
-        req_query=req_query,
+        req_query=req_query
     )
 
+
+# --------------------------------------------------
+# APPLICATION ENTRY POINT
+# --------------------------------------------------
+
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)
+
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=False
+    )

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CSE Timetable Coordinator</title>
+    <title>{% block title %}CSE Timetable Coordinator{% endblock %}</title>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Bootstrap CSS -->
@@ -99,59 +99,6 @@
             opacity: 0;
         }
 
-        /* Modern Card Styling */
-        .stat-card {
-            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-            color: white;
-            border-radius: 16px;
-            padding: 1.5rem;
-            border: none;
-            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.25), 0 4px 6px -2px rgba(59, 130, 246, 0.15);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            position: relative;
-            overflow: hidden;
-            height: 100%;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 20px 25px -5px rgba(59, 130, 246, 0.35), 0 10px 10px -5px rgba(59, 130, 246, 0.2);
-        }
-
-        /* Subtle background pattern inside card */
-        .stat-card::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            right: -20%;
-            width: 150px;
-            height: 150px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 50%;
-            transition: transform 0.5s ease;
-        }
-
-        .stat-card:hover::before {
-            transform: scale(1.2);
-        }
-
-        .stat-title {
-            font-size: 1rem;
-            font-weight: 500;
-            opacity: 0.9;
-            margin-bottom: 0.5rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .stat-value {
-            font-size: 3rem;
-            font-weight: 700;
-            line-height: 1;
-            letter-spacing: -1px;
-        }
-
         /* Page Title */
         .page-title {
             font-weight: 700;
@@ -172,7 +119,7 @@
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top">
         <div class="container">
-            <a class="navbar-brand" href="/">
+            <a class="navbar-brand" href="{{ url_for('home') }}">
                 <i class="fa-solid fa-calendar-days me-2"></i>CSE Timetable
             </a>
             <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -181,7 +128,7 @@
             
             <div class="collapse navbar-collapse" id="navbarNav">
                 <div class="navbar-nav me-auto ms-4 gap-3">
-                    <a class="nav-link {{ 'active' if request.path in ('/', '/dashboard') }}" href="/">Dashboard</a>
+                    <a class="nav-link {{ 'active' if request.path in ('/', '/home', '/dashboard') }}" href="{{ url_for('home') }}">Home</a>
                     <a class="nav-link {{ 'active' if request.path == '/search' }}" href="/search">Availability Search</a>
                     <a class="nav-link {{ 'active' if request.path == '/locator' }}" href="/locator">Class Locator</a>
                     <a class="nav-link {{ 'active' if request.path == '/timetable' or request.path.startswith('/faculty/') }}" href="{{ url_for('timetable_search') }}">TimeTable</a>
@@ -203,16 +150,19 @@
         </div>
     </nav>
 
-    <!-- Main Content -->
-    <div class="container main-content mt-5 pt-3 pb-5">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="container mt-4">
         {% for category, message in messages %}
         <div class="alert alert-{{ 'info' if category == 'message' else category }} animate-fade-up">{{ message }}</div>
         {% endfor %}
-        {% endif %}
-        {% endwith %}
-        
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <div class="{% block container_class %}container main-content mt-5 pt-3 pb-5{% endblock %}">
         {% block content %}{% endblock %}
     </div>
 
